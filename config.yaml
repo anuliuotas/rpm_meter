@@ -1,0 +1,125 @@
+substitutions:
+  device_name: "rpm_meter"
+  friendly_name: "rpm_meter"
+  mqqt_root_topic: "testing"
+  mqqt_retain_message: "false"
+
+esphome:
+  name: ${device_name}
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+
+
+logger:
+  level: DEBUG
+
+
+sensor:
+  - platform: pulse_meter
+    id: rpm_meter
+    pin: 
+      number: GPIO22
+      inverted: true
+      mode:
+        input: true
+        pulldown: true
+    name: "prop-rpm-holo"
+    timeout: 0.5s
+    #internal: True
+    # state_topic: ${roottopic}/${devicename}/prop-rpm-holo/state
+    # filters:
+    #   - clamp:
+    #       max_value: 3000
+    #       ignore_out_of_range: true
+    #   - throttle: 0.2s
+    #   - heartbeat: 0.2s
+    #   - median:
+    #       window_size: 7
+    #       send_every: 1
+
+
+spi:
+  - id: lcd
+    clk_pin: GPIO14
+    mosi_pin: GPIO13
+    miso_pin: GPIO12
+  
+
+output:
+  - platform: ledc
+    pin: GPIO21
+    id: former_led_pin
+
+
+light:
+  - platform: monochromatic
+    output: former_led_pin
+    id: back_light
+    restore_mode: ALWAYS_ON
+
+font:
+  - file: "fonts/Consolas/CONSOLA.ttf"
+    id: text_font
+    size: 30
+  - file: "fonts/Consolas/CONSOLA.ttf"
+    id: value_font
+    size: 100
+  - file: "fonts/Consolas/CONSOLA.ttf"
+    id: rpm_text_font
+    size: 50
+
+
+color:
+  - id: my_color
+    red: 100%
+    green: 0%
+    blue: 0%
+
+
+image:
+  - file: "ameralabs_logo.png"
+    type: binary
+    id: logo
+    resize: 180x180
+
+
+display:
+  - platform: ili9xxx
+    model: ILI9486
+    spi_id: lcd
+    dc_pin: 2
+    cs_pin: 15
+    color_order: rgb
+    color_palette: GRAYSCALE
+    invert_colors: true
+    transform:
+      # mirror_x: true
+      mirror_y: true
+      swap_xy: true
+    # rotation: "90°"
+    update_interval: 0.5s
+    dimensions:
+      # height: 320
+      # width: 240
+
+      height: 240
+      width: 320
+    lambda: |-
+  
+      it.fill(Color::BLACK);
+
+      if (millis() < 5000) {
+        it.image(70, 10, id(logo));
+        it.printf(70, 200, id(text_font), id(my_color), "Loading...");
+      } else {
+          it.printf(50, 40, id(value_font), id(my_color), "%4.0f", id(rpm_meter).state);
+          it.printf(180, 130, id(rpm_text_font), id(my_color), "RPM"); 
+      }
+
+     
+
+    
